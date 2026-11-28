@@ -783,6 +783,22 @@ struct HTMLDocument: NSViewRepresentable {
         document.body.style.setProperty('height', 'auto', 'important');
         document.body.style.setProperty('min-height', '0', 'important');
         document.body.style.setProperty('padding', '0', 'important');
+        // Full-height email shells can inherit the WebKit viewport height. Feeding
+        // that height (plus our padding) back into the viewport grows it on every resize.
+        for (const shell of content.children) {
+            if (!shell.matches('table, div, section, main, center')) continue;
+            for (const property of ['height', 'min-height']) {
+                const value = shell.style.getPropertyValue(property) ||
+                    (property === 'height' ? shell.getAttribute('height') || '' : '');
+                if (/%|(?:d|s|l)?vh|vmin|vmax/i.test(value)) {
+                    shell.style.setProperty(property, property === 'height' ? 'auto' : '0', 'important');
+                }
+            }
+        }
+        for (const spacer of content.querySelectorAll('img.spacer')) {
+            spacer.style.setProperty('min-width', '0', 'important');
+            spacer.style.setProperty('max-width', '100%', 'important');
+        }
         const measure = () => window.webkit.messageHandlers.postHeight.postMessage({ generation, height: content.getBoundingClientRect().height });
         const blank = node => node.nodeType === Node.TEXT_NODE ? !node.textContent.trim() :
             node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'BR' ||
@@ -1021,11 +1037,11 @@ struct ComposePane: View {
             Divider().padding(.horizontal, 22)
             HStack { Text("Subject").frame(width: 65, alignment: .leading).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary); SubjectInput(text: $draft.subject, onTab: focusBodyStart).frame(height: 22) }.padding(.horizontal, 22).padding(.vertical, 12)
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    composerFormatting
-                    RichComposer(text: $draft.body, richData: $draft.richBody, fontName: composeFont, size: composeSize, color: composerNSColor, spacing: composeSpacing, editor: $bodyEditor, focusOnLoad: !draft.to.isEmpty).frame(minHeight: draft.quotedText == nil ? 280 : 170)
-                    if let quote = draft.quotedText {
+            VStack(alignment: .leading, spacing: 20) {
+                composerFormatting
+                RichComposer(text: $draft.body, richData: $draft.richBody, fontName: composeFont, size: composeSize, color: composerNSColor, spacing: composeSpacing, editor: $bodyEditor, focusOnLoad: !draft.to.isEmpty).frame(maxWidth: .infinity, maxHeight: .infinity).layoutPriority(1)
+                if let quote = draft.quotedText {
+                    ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
                             HStack { Text(draft.quoteHeading ?? "Previous message").font(PostStyle.font(size: 11)).foregroundStyle(.secondary); Spacer(); Button("Remove quote") { draft.quotedText = nil; draft.quotedHTML = nil; draft.quoteHeading = nil; scheduleSave() }.font(PostStyle.font(size: 10)) }
                             HStack(alignment: .top, spacing: 16) {
@@ -1035,9 +1051,10 @@ struct ComposePane: View {
                             }.fixedSize(horizontal: false, vertical: true)
                         }.padding(16).background(PostStyle.sidebar.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
                             .contextMenu { Button("Copy quoted message") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(quote, forType: .string) }; Button("Remove quote") { draft.quotedText = nil; draft.quotedHTML = nil; draft.quoteHeading = nil; scheduleSave() } }
-                    }
-                }.padding(20)
-            }
+                    }.frame(height: 140)
+                }
+            }.padding(20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !draft.attachments.isEmpty { ScrollView(.horizontal) { HStack { ForEach(draft.attachments) { attachment in HStack { Image(systemName: "paperclip"); Text(attachment.name).lineLimit(1); Button { draft.attachments.removeAll { $0.id == attachment.id }; scheduleSave() } label: { Image(systemName: "xmark") }.buttonStyle(PostButtonStyle()) }.font(PostStyle.font(size: 11)).padding(8).background(PostStyle.subtle, in: RoundedRectangle(cornerRadius: 5)) } }.padding(.horizontal, 18) }.frame(height: 42) }
             Divider()
             HStack { Button { attach() } label: { Label("Attach files", systemImage: "paperclip") }; Spacer(); Text(store.connected ? "Drafts save automatically" : "Preview • sending is unavailable").font(PostStyle.font(size: 11)).foregroundStyle(.secondary) }.padding(16)

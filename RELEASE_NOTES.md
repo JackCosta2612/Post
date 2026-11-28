@@ -1,4 +1,12 @@
-# Post 0.2.10
+# Post 0.2.11
 
-- Fixes the alert sound during Shift+Arrow selection when clipboard utilities send an additional Copy command.
-- Adds standard Copy handling for selected emails, including multi-selection. Composer and search text keep their normal Copy behavior.
+- Fixed excessive blank space and scroll jumps in some emails.
+- Made the draft editor fill the available space.
+
+- Improved Gmail sync during bulk changes and added progress for queued changes.
+- Moved the local mail cache to SQLite.
+- Added snooze for messages and conversations.
+
+- Fixed loading more cached messages after bulk deletion.
+
+- Improved thread scrolling, loading, and opening animations.

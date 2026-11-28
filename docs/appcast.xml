@@ -3,6 +3,27 @@
     <channel>
         <title>Post</title>
         <item>
+            <title>0.2.11</title>
+            <pubDate>Sat, 28 Nov 2026 09:50:13 +0100</pubDate>
+            <sparkle:version>89</sparkle:version>
+            <sparkle:shortVersionString>0.2.11</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Post 0.2.11
+
+- Fixed excessive blank space and scroll jumps in some emails.
+- Made the draft editor fill the available space.
+
+- Improved Gmail sync during bulk changes and added progress for queued changes.
+- Moved the local mail cache to SQLite.
+- Added snooze for messages and conversations.
+
+- Fixed loading more cached messages after bulk deletion.
+
+- Improved thread scrolling, loading, and opening animations.
+]]></description>
+            <enclosure url="https://github.com/JackCosta2612/Post/releases/download/v0.2.11/Post-v0.2.11.zip" length="5501048" type="application/octet-stream" sparkle:edSignature="qu0/UaipHRfmRcNXbRVsjxng4koEx9woBN21coOVvVL6UYX49GMukk4Wlzdzt4vrKV195rL9AMGoZkmTx1MFDA=="/>
+        </item>
+        <item>
             <title>0.2.10</title>
             <pubDate>Thu, 15 Oct 2026 21:13:36 +0200</pubDate>
             <sparkle:version>74</sparkle:version>

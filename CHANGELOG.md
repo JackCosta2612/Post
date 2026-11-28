@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.11
+
+- Fixed excessive blank space and scroll jumps in some emails.
+- Made the draft editor fill the available space.
 
 - Improved Gmail sync during bulk changes and added progress for queued changes.
 - Moved the local mail cache to SQLite.
