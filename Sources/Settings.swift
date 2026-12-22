@@ -47,6 +47,8 @@ struct SettingsPane: View {
     @ObservedObject private var palette = PostPalette.shared
     @EnvironmentObject var store: MailStore
     @LocalState private var section = "Appearance"
+    @LocalState private var shortcutQuery = ""
+    @FocusState private var shortcutSearchFocused: Bool
     @LocalState private var cacheSize = ""
     @LocalState private var clearMediaPrompt = false
     private let sections = [("Appearance", "paintbrush"), ("Inbox", "tray"), ("Sorting", "sparkles"), ("Sidebar", "sidebar.left"), ("Reading", "doc.text"), ("Composing", "square.and.pencil"), ("Sending", "paperplane"), ("Notifications", "bell"), ("Shortcuts", "keyboard"), ("Storage & downloads", "externaldrive"), ("Account", "person.crop.square")]
@@ -195,10 +197,23 @@ struct SettingsPane: View {
         case "Shortcuts":
             Toggle("Show shortcut hints below the message panes", isOn: option(\.showShortcutHints, true))
             Text("Record a shortcut. Menus and hints update immediately.").font(PostStyle.font(size: 12)).foregroundStyle(PostStyle.secondary)
-            ForEach(Shortcut.names, id: \.0) { action, name in shortcutRow(name, key: action, shortcut: store.preferences.shortcuts[action]) }
-            Text("Label navigation").font(PostStyle.font(size: 13, weight: .semibold))
-            Text("Command shortcuts work with no selected message, composer, or text field. Hold Command to see each label’s key.").font(PostStyle.font(size: 12)).foregroundStyle(PostStyle.secondary)
-            ForEach(store.sidebarLabels) { label in shortcutRow(label.name, key: "label:" + label.id, shortcut: store.shortcutLabels().first { $0.0.id == label.id }?.1) }
+            shortcutSearch
+            let query = shortcutQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            let actions = Shortcut.names.filter { query.isEmpty || $0.1.localizedStandardContains(query) }
+            let labels = store.sidebarLabels.filter { query.isEmpty || $0.name.localizedStandardContains(query) }
+            ForEach(actions, id: \.0) { action, name in
+                shortcutRow(name, key: action, shortcut: store.preferences.shortcuts[action])
+            }
+            if query.isEmpty || !labels.isEmpty {
+                Text("Label navigation").font(PostStyle.font(size: 13, weight: .semibold))
+                Text("Command shortcuts work with no selected message, composer, or text field. Hold Command to see each label’s key.").font(PostStyle.font(size: 12)).foregroundStyle(PostStyle.secondary)
+                ForEach(labels) { label in
+                    shortcutRow(label.name, key: "label:" + label.id, shortcut: store.shortcutLabels().first { $0.0.id == label.id }?.1)
+                }
+            }
+            if actions.isEmpty && labels.isEmpty {
+                Text("No matching shortcuts.").font(PostStyle.font(size: 12)).foregroundStyle(PostStyle.secondary)
+            }
             Button("Restore shortcut defaults") { store.preferences.shortcuts = Shortcut.defaults; store.preferences.labelShortcuts = nil; store.recordingShortcut = nil }
         case "Storage & downloads":
             Picker("Cache mode", selection: option(\.cacheMode, "balanced")) { Text("Balanced (default)").tag("balanced"); Text("Faster, more storage").tag("fast") }
@@ -233,8 +248,32 @@ struct SettingsPane: View {
         }
     }
     private func fontPicker(_ title: String, selection: Binding<String>) -> some View { Picker(title, selection: selection) { ForEach(FontChoices.names, id: \.self) { Text($0).tag($0) } } }
+    private var shortcutSearch: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(PostStyle.secondary).accessibilityHidden(true)
+            TextField("Search shortcuts", text: $shortcutQuery)
+                .textFieldStyle(.plain)
+                .focused($shortcutSearchFocused)
+            if !shortcutQuery.isEmpty {
+                Button {
+                    shortcutQuery = ""
+                    shortcutSearchFocused = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(PostStyle.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear shortcut search")
+                .help("Clear shortcut search")
+            }
+        }
+        .font(PostStyle.font(size: 12))
+        .padding(8)
+        .background(PostStyle.subtle, in: RoundedRectangle(cornerRadius: 6))
+        .disabled(store.recordingShortcut != nil)
+    }
+
     private func shortcutRow(_ title: String, key: String, shortcut: Shortcut?) -> some View {
-        HStack { Text(title).font(PostStyle.font(size: 12)); Spacer(); Text(shortcut?.display ?? "").font(PostStyle.font(size: 11, weight: .medium)).padding(6).background(PostStyle.subtle, in: RoundedRectangle(cornerRadius: 5)); Button(store.recordingShortcut == key ? "Press keys…" : "Record") { store.recordingShortcut = key }.font(PostStyle.font(size: 11)) }
+        HStack { Text(title).font(PostStyle.font(size: 12)); Spacer(); Text(shortcut?.display ?? "").font(PostStyle.font(size: 11, weight: .medium)).padding(6).background(PostStyle.subtle, in: RoundedRectangle(cornerRadius: 5)); Button(store.recordingShortcut == key ? "Press keys…" : "Record") { shortcutSearchFocused = false; store.recordingShortcut = key }.font(PostStyle.font(size: 11)) }
     }
     private func updateCacheSize() { cacheSize = ByteCountFormatter.string(fromByteCount: store.cacheBytes, countStyle: .file) }
 }

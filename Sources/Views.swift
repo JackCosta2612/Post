@@ -46,6 +46,7 @@ struct MailWindow: View {
     @FocusState private var searchFocused: Bool
     @LocalState private var newLabel = ""
     @LocalState private var showNewLabel = false
+    @LocalState private var loadingMore = false
     private var configuredWindow: some View {
         windowLayout
         .onAppear { configurePresentation(); DispatchQueue.main.async { if store.compose == nil && store.selectedDraftID == nil { NSApp.keyWindow?.makeFirstResponder(nil) } } }
@@ -321,15 +322,35 @@ struct MailWindow: View {
             } else if store.awaitingFolderList {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if store.visibleMessages.isEmpty {
-                VStack(spacing: 12) { Image(systemName: store.search.isEmpty ? "tray" : "magnifyingglass").font(PostStyle.font(size: 28)).foregroundStyle(.tertiary); Text(store.search.isEmpty ? "No messages here" : "No matching messages").foregroundStyle(.secondary); if store.canLoadMore { Button(store.isSearching ? "More search results" : "Load more messages") { Task { await store.loadMoreVisible() } }.disabled(store.busy || store.searching) } }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 12) { Image(systemName: store.search.isEmpty ? "tray" : "magnifyingglass").font(PostStyle.font(size: 28)).foregroundStyle(.tertiary); Text(store.search.isEmpty ? "No messages here" : "No matching messages").foregroundStyle(.secondary); if store.canLoadMore { loadMoreButton } }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
-                    ScrollView { LazyVStack(spacing: 0) { ForEach(store.visibleMessages) { message in MessageRow(message: message).id(message.id) }; if store.canLoadMore { Button(store.isSearching ? "More search results" : "Load more messages") { Task { await store.loadMoreVisible() } }.padding(20).disabled(store.busy || store.searching) } } }
+                    ScrollView { LazyVStack(spacing: 0) { ForEach(store.visibleMessages) { message in MessageRow(message: message).id(message.id) }; if store.canLoadMore { loadMoreButton.padding(20) } } }
                     .onChange(of: store.selectedID) { _, id in if let id { withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(id) } } }
                 }
             }
         }.background(PostStyle.background).id(store.folderCacheKey)
     }
+    private var loadMoreButton: some View {
+        Button {
+            loadingMore = true
+            Task {
+                defer { loadingMore = false }
+                await store.loadMoreVisible()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                if loadingMore {
+                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                }
+                Text(store.isSearching
+                     ? (loadingMore ? "Loading more results…" : "More search results")
+                     : (loadingMore ? "Loading more messages…" : "Load more messages"))
+            }
+        }
+        .disabled(loadingMore || store.busy || store.searching)
+    }
+
     private func configurePresentation() {
         PostPalette.shared.interfaceFont = store.preferences.interfaceFont ?? "SF Pro Display"
         PostStyle.accentName = store.preferences.accentColor ?? "blue"

@@ -3,6 +3,19 @@
     <channel>
         <title>Post</title>
         <item>
+            <title>0.2.12</title>
+            <pubDate>Tue, 22 Dec 2026 20:52:58 +0100</pubDate>
+            <sparkle:version>91</sparkle:version>
+            <sparkle:shortVersionString>0.2.12</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Post 0.2.12
+
+- Search action and label shortcuts in Settings.
+- Show progress while loading more messages or search results.
+]]></description>
+            <enclosure url="https://github.com/JackCosta2612/Post/releases/download/v0.2.12/Post-v0.2.12.zip" length="5530298" type="application/octet-stream" sparkle:edSignature="su4S+A3ga35W/WWWpPrGzbDnEVdu1dL4ZkX8m3GKKIehNhUJ5dz5HJ0e5CfZI1fUujjT3ri2RViXWJQS9XdjCg=="/>
+        </item>
+        <item>
             <title>0.2.11</title>
             <pubDate>Sat, 28 Nov 2026 09:50:13 +0100</pubDate>
             <sparkle:version>89</sparkle:version>
